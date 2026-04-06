@@ -172,6 +172,7 @@ function fromSessionBindingInput(params: {
     conversationId: string;
     metadata?: Record<string, unknown>;
   };
+  defaultAgentId?: string;
 }): TelegramThreadBindingRecord {
   const now = Date.now();
   const metadata = params.input.metadata ?? {};
@@ -182,15 +183,18 @@ function fromSessionBindingInput(params: {
     }),
   );
 
+  // Resolve agentId: metadata > existing > account defaultAgentId
+  const agentId =
+    typeof metadata.agentId === "string" && metadata.agentId.trim()
+      ? metadata.agentId.trim()
+      : (existing?.agentId ?? params.defaultAgentId);
+
   const record: TelegramThreadBindingRecord = {
     accountId: params.accountId,
     conversationId: params.input.conversationId,
     targetKind: toTelegramTargetKind(params.input.targetKind),
     targetSessionKey: params.input.targetSessionKey,
-    agentId:
-      typeof metadata.agentId === "string" && metadata.agentId.trim()
-        ? metadata.agentId.trim()
-        : existing?.agentId,
+    agentId,
     label:
       typeof metadata.label === "string" && metadata.label.trim()
         ? metadata.label.trim()
@@ -413,6 +417,7 @@ export function createTelegramThreadBindingManager(
     idleTimeoutMs?: number;
     maxAgeMs?: number;
     enableSweeper?: boolean;
+    defaultAgentId?: string;
   } = {},
 ): TelegramThreadBindingManager {
   const accountId = normalizeAccountId(params.accountId);
@@ -626,6 +631,7 @@ export function createTelegramThreadBindingManager(
           conversationId,
           metadata: input.metadata,
         },
+        defaultAgentId: params.defaultAgentId,
       });
       getThreadBindingsState().bindingsByAccountConversation.set(
         resolveBindingKey({ accountId, conversationId }),

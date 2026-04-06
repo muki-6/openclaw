@@ -14,6 +14,7 @@ import type {
   TelegramAccountConfig,
   TelegramActionConfig,
 } from "openclaw/plugin-sdk/config-runtime";
+import { normalizeAgentId } from "openclaw/plugin-sdk/routing";
 import {
   listBoundAccountIds,
   resolveDefaultAgentBoundAccountId,
@@ -56,6 +57,12 @@ export type ResolvedTelegramAccount = {
   token: string;
   tokenSource: "env" | "tokenFile" | "config" | "none";
   config: TelegramAccountConfig;
+  /**
+   * Default agent ID for this account.
+   * When a new conversation starts without an existing binding,
+   * it will automatically bind to this agent.
+   */
+  defaultAgentId?: string;
 };
 
 export type TelegramMediaRuntimeOptions = {
@@ -214,6 +221,20 @@ export function resolveTelegramAccount(params: {
     const accountEnabled = merged.enabled !== false;
     const enabled = baseEnabled && accountEnabled;
     const tokenResolution = resolveTelegramToken(params.cfg, { accountId });
+
+    // Extract defaultAgentId from config and validate/normalize it
+    let defaultAgentId: string | undefined;
+    if (typeof merged.defaultAgentId === "string") {
+      const trimmed = merged.defaultAgentId.trim();
+      if (trimmed) {
+        defaultAgentId = normalizeAgentId(trimmed);
+        debugAccounts("resolve", {
+          accountId,
+          defaultAgentId,
+        });
+      }
+    }
+
     debugAccounts("resolve", {
       accountId,
       enabled,
@@ -226,6 +247,7 @@ export function resolveTelegramAccount(params: {
       token: tokenResolution.token,
       tokenSource: tokenResolution.source,
       config: merged,
+      defaultAgentId,
     } satisfies ResolvedTelegramAccount;
   };
 

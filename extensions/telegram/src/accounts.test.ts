@@ -509,3 +509,64 @@ describe("resolveTelegramMediaRuntimeOptions", () => {
     });
   });
 });
+
+describe("resolveTelegramAccount with defaultAgentId", () => {
+  it("should extract defaultAgentId from account config", () => {
+    const cfg = {
+      channels: {
+        telegram: {
+          enabled: true,
+          accounts: {
+            testbot: {
+              enabled: true,
+              botToken: "test-token",
+              defaultAgentId: "pulsar",
+            },
+          },
+        },
+      },
+    } as unknown as import("openclaw/plugin-sdk/config-runtime").OpenClawConfig;
+
+    const account = resolveTelegramAccount({ cfg, accountId: "testbot" });
+    expect(account.defaultAgentId).toBe("pulsar");
+  });
+
+  it("should normalize defaultAgentId to lowercase", () => {
+    const cfg = {
+      channels: {
+        telegram: {
+          enabled: true,
+          accounts: {
+            testbot: {
+              enabled: true,
+              botToken: "test-token",
+              defaultAgentId: "PULSAR-Agent",
+            },
+          },
+        },
+      },
+    } as unknown as import("openclaw/plugin-sdk/config-runtime").OpenClawConfig;
+
+    const account = resolveTelegramAccount({ cfg, accountId: "testbot" });
+    expect(account.defaultAgentId).toBe("pulsar-agent");
+  });
+
+  it("should handle missing defaultAgentId", () => {
+    const cfg = {
+      channels: {
+        telegram: {
+          enabled: true,
+          accounts: {
+            testbot: {
+              enabled: true,
+              botToken: "test-token",
+            },
+          },
+        },
+      },
+    } as unknown as import("openclaw/plugin-sdk/config-runtime").OpenClawConfig;
+
+    const account = resolveTelegramAccount({ cfg, accountId: "testbot" });
+    expect(account.defaultAgentId).toBeUndefined();
+  });
+});

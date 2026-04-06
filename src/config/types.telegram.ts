@@ -95,6 +95,12 @@ export type TelegramCustomCommand = {
 export type TelegramAccountConfig = {
   /** Optional display name for this account (used in CLI/UI lists). */
   name?: string;
+  /**
+   * Default agent ID for this Telegram account.
+   * New conversations will automatically bind to this agent.
+   * Users can still use /agents and /focus to switch agents dynamically.
+   */
+  defaultAgentId?: string;
   /** Optional provider capability tags used for agent/runtime guidance. */
   capabilities?: TelegramCapabilitiesConfig;
   /** Telegram-native exec approval delivery + approver authorization. */

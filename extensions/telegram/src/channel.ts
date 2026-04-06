@@ -647,12 +647,15 @@ export const telegramPlugin = createChatChannelPlugin({
         return conversation.conversationId.includes(":topic:") ? { telegram: { pin: true } } : null;
       },
       shouldStripThreadFromAnnounceOrigin: shouldStripTelegramThreadFromAnnounceOrigin,
-      createManager: ({ accountId }) =>
-        createTelegramThreadBindingManager({
+      createManager: ({ accountId, cfg }) => {
+        const account = resolveTelegramAccount({ cfg, accountId });
+        return createTelegramThreadBindingManager({
           accountId: accountId ?? undefined,
           persist: false,
           enableSweeper: false,
-        }),
+          defaultAgentId: account.defaultAgentId,
+        });
+      },
       setIdleTimeoutBySessionKey: ({ targetSessionKey, accountId, idleTimeoutMs }) =>
         setTelegramThreadBindingIdleTimeoutBySessionKey({
           targetSessionKey,
