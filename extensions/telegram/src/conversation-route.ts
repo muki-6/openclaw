@@ -17,6 +17,7 @@ import {
   sanitizeAgentId,
 } from "openclaw/plugin-sdk/routing";
 import { logVerbose } from "openclaw/plugin-sdk/runtime-env";
+import { resolveTelegramAccount } from "./accounts.js";
 import {
   buildTelegramGroupPeerId,
   buildTelegramParentPeer,
@@ -58,6 +59,41 @@ export function resolveTelegramConversationRoute(params: {
     },
     parentPeer,
   });
+
+  // If no binding matched, use the account's defaultAgentId if configured
+  if (route.matchedBy === "default") {
+    const account = resolveTelegramAccount({ cfg: params.cfg, accountId: params.accountId });
+    if (account.defaultAgentId) {
+      route = {
+        ...route,
+        agentId: account.defaultAgentId,
+        sessionKey: buildAgentSessionKey({
+          agentId: account.defaultAgentId,
+          channel: "telegram",
+          accountId: params.accountId,
+          peer: { kind: params.isGroup ? "group" : "direct", id: peerId },
+          dmScope: params.cfg.session?.dmScope,
+          identityLinks: params.cfg.session?.identityLinks,
+        }).toLowerCase(),
+        mainSessionKey: buildAgentMainSessionKey({
+          agentId: account.defaultAgentId,
+        }).toLowerCase(),
+        lastRoutePolicy: deriveLastRoutePolicy({
+          sessionKey: buildAgentSessionKey({
+            agentId: account.defaultAgentId,
+            channel: "telegram",
+            accountId: params.accountId,
+            peer: { kind: params.isGroup ? "group" : "direct", id: peerId },
+            dmScope: params.cfg.session?.dmScope,
+            identityLinks: params.cfg.session?.identityLinks,
+          }).toLowerCase(),
+          mainSessionKey: buildAgentMainSessionKey({
+            agentId: account.defaultAgentId,
+          }).toLowerCase(),
+        }),
+      };
+    }
+  }
 
   const rawTopicAgentId = params.topicAgentId?.trim();
   if (rawTopicAgentId) {
